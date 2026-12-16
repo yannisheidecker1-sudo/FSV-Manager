@@ -32,7 +32,7 @@ button.on{background:#2ea04f;border-color:#2ea04f;font-weight:700}.cool button{o
 .up{color:#7ee095}.down{color:#ff8a82}.ovr small{font-size:11px}select{display:block;width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid #385140;background:#0e1410;color:#fff;font-size:16px}
 .note{font-size:12.5px;padding-left:4px}
 .slide{margin-top:12px}.slide p{display:flex;justify-content:space-between;margin:0;font-size:13px}.slide input{width:100%;margin:6px 0;padding:0;border:0;background:none;accent-color:#2ea04f;height:28px}
-.row.unread{border-color:#2ea04f;background:#1f3326}.row.mrow.unread{border:2px solid #f5c518;background:#2d2a17}.row.mrow.starred{border:2px solid #3b82f6;box-shadow:0 0 0 1px #3b82f6}.star{font-size:22px;padding:4px 10px 4px 0;color:#8a9a90}.starred .star{color:#60a5fa}.neu{background:#f5c518;color:#111;border-radius:6px;font-size:10px;font-weight:700;padding:2px 6px;margin-left:6px}.cnt{display:inline-block;background:#e5484d;color:#fff;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;min-width:18px;padding:0 5px;margin-left:6px;text-align:center}#main .card.ev{border:2px solid #f5c518}#nav button{position:relative}#nav button[data-n]:not([data-n=''])::after{content:attr(data-n);position:absolute;top:0;right:8px;background:#e5484d;color:#fff;border-radius:9px;font-size:10px;padding:0 5px}
+.row.unread{border:2px solid #ff4fa3;background:#2d1723}.row.mrow.unread{border:2px solid #ff4fa3;background:#2d1723}.rdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e5383b;margin:0 6px;vertical-align:middle}.row.mrow.starred{border:2px solid #3b82f6;box-shadow:0 0 0 1px #3b82f6}.star{font-size:22px;padding:4px 10px 4px 0;color:#8a9a90}.starred .star{color:#60a5fa}.neu{background:#ff4fa3;color:#111;border-radius:6px;font-size:10px;font-weight:700;padding:2px 6px;margin-left:6px}.cnt{display:inline-block;background:#e5484d;color:#fff;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;min-width:18px;padding:0 5px;margin-left:6px;text-align:center}#main .card.ev{border:2px solid #f5c518}#nav button{position:relative}#nav button[data-n]:not([data-n=''])::after{content:attr(data-n);position:absolute;top:0;right:8px;background:#e5484d;color:#fff;border-radius:9px;font-size:10px;padding:0 5px}
 .pitch.edit .dot{touch-action:none}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}.cal div{background:#18221b;border:1px solid #263529;border-radius:8px;text-align:center;font-size:11px;padding:4px 0}.cal span{display:block;font-size:15px;height:21px}.cal .today{border-color:#e8b339;background:#2b2a17}.cal .past{opacity:.45}
 .info{display:inline-block;width:15px;height:15px;line-height:15px;border-radius:50%;background:#3b82f6;color:#fff;font:italic bold 11px/15px serif;text-align:center}
@@ -676,7 +676,9 @@ function doTraining(x){
  const own=rows.filter(r=>!r.guest),quote=Math.round(own.reduce((a,r)=>a+r.n,0)/Math.max(1,own.length*n)*100);
  rows.sort((a,b)=>(b.mark||0)-(a.mark||0));
  if(kind==='frei'){x.done=true;S.trained=planDone();news('Trainingsfrei: Die Jungs haben durchgeschnauft.');return save()}
- S.tr={week:S.week,day:S.day,units:[unitName(x)+(x.co?' (Leitung: Sascha)':'')],quote,rows,hurt};
+ let jt=null;if(S.joint&&jointFits({...x,done:false})){if(!x.jt&&!allUnits().some(y=>y!==x&&y.jt===S.joint.t&&!y.done))x.jt=S.joint.t;if(x.jt===S.joint.t)jt=x.jt}
+ const jtxt=jt?jointApply(jt,rows,kind):'';
+ S.tr={week:S.week,day:S.day,units:[unitName(x)+(x.co?' (Leitung: Sascha)':'')+(jt?' 🤝 mit der '+TEAMS[jt][0]:'')],quote,rows,hurt,joint:jtxt};
  S.tr.id=S.nid++;S.tr.date=dateOf(S.week,S.day);S.reports=[S.tr,...(S.reports||[])].slice(0,60);reportMail(S.tr);guestMail(S.tr);
  S.trained=planDone();news(`Training: ${S.tr.units.join(', ')} (${INT[int]}), Beteiligung ${quote} %.`+(hurt.length?' Verletzt: '+hurt.join(', '):''),S.tr.id);save()
 }
@@ -721,7 +723,7 @@ function playtimeMood(){
 }
 /* Posteingang: Vorstand, Eltern, Spieler, Co-Trainer */
 const now=()=>S.year*WEEKS+S.week;
-function mail(from,subject,body,extra){from=coachTag(PEOPLE[from]||from);S.mail=S.mail||[];S.mail.unshift({id:'m'+(S.nid++),from,subject,body,w:S.week,y:S.year,at:now(),read:false,folder:autoFolder(from),...extra});
+function mail(from,subject,body,extra){from=coachTag(PEOPLE[from]||from);S.mail=S.mail||[];S.mail.unshift({id:'m'+(S.nid++),from,subject,body,w:S.week,d:S.day,y:S.year,at:now(),read:false,folder:autoFolder(from),...extra});
  if(S.mail.length>300){let i=S.mail.length-1;for(;i>0;i--){const m=S.mail[i];if(!(m.acts&&!m.done)&&!m.star&&(!m.folder||FIXED.includes(m.folder)))break}S.mail.splice(i||S.mail.length-1,1)}}
 const CO='Co-Trainer Sascha';
 const EVFROM={eltern:a=>'Vater von '+a.name,schule:a=>'Mutter von '+a.name,kapitaen:a=>a.name,extra:a=>a.name,abwerben:()=>CO};
@@ -804,13 +806,14 @@ function posteingang(){
  const events=S.inbox.filter(eventTexts).map((e,i)=>{const E=EVENTS[e.type];return `<div class="card ev"><p class="mut">${esc(eventFrom(e))} · Antwort nötig</p><h3>${E.title}</h3><p>${esc(eventTexts(e))}</p>${E.opts.map((o,j)=>`<button class="btn ghost" data-a="ev" data-i="${i}" data-j="${j}">${o[0]}</button>`).join('')}</div>`}).join('');
  const cur=window._folder&&folders().includes(window._folder)?window._folder:'';
   const inboxed=m=>!m.folder||((m.folder===PCOM||m.folder===SCOM)&&(m.at===now()||(m.acts&&!m.done)));
- const list=(S.mail||[]).filter(m=>cur?m.folder===cur:inboxed(m)).map(m=>`<button class="row mrow ${m.read?'':'unread'} ${m.star?'starred':''}" data-a="openmail" data-id="${m.id}"><span class="star" data-a="star" data-id="${m.id}">${m.star?'★':'☆'}</span><span class="nm"><b>${esc(m.from)}</b> · ${esc(m.subject)}<small>W${m.w} · ${m.done?'✔ beantwortet · ':''}${esc(m.body.slice(0,60))}${m.body.length>60?'…':''}</small></span>${m.read?'':'<span class="neu">NEU</span>'}${m.acts&&!m.done?'<span class="tag yel">offen</span>':''}</button>`).join('');
+ const list=(S.mail||[]).filter(m=>cur?m.folder===cur:inboxed(m)).map(m=>`<button class="row mrow ${m.read?'':'unread'} ${m.star?'starred':''}" data-a="openmail" data-id="${m.id}"><span class="star" data-a="star" data-id="${m.id}">${m.star?'★':'☆'}</span><span class="nm"><b>${esc(m.from)}</b> · ${esc(m.subject)}<small><b>${mailWhen(m)}</b> · ${m.done?'✔ beantwortet · ':''}${esc(m.body.slice(0,60))}${m.body.length>60?'…':''}</small></span>${m.read?'':'<span class="neu">NEU</span>'}${m.acts&&!m.done?'<span class="tag yel">offen</span>':''}</button>`).join('');
   const unread=f=>(S.mail||[]).filter(m=>!m.read&&(f?m.folder===f:inboxed(m))).length+(f?0:ev.length);
  const tabs=['',...folders()].map(f=>`<button class="${cur===f?'on':''}" data-a="folder" data-k="${esc(f)}">${f?'📁 '+esc(f):'📥 Posteingang'}${unread(f)?`<i class="cnt">${unread(f)}</i>`:''}</button>`).join('');
  return `<button class="btn" data-a="write" style="margin:0 0 10px">✏️ Neue Nachricht</button><div class="chips">${tabs}<button data-a="newfolder">＋ Ordner</button></div>${cur&&!FIXED.includes(cur)?'<button class="btn ghost danger" data-a="delfolder">Ordner löschen (Mails bleiben)</button>':''}${cur?'':events}${list||(ev.length?'':'<p class="mut pad">Noch keine Nachrichten.</p>')}`
 }
+const mailWhen=m=>{const yr=m.y!=null&&m.y!==S.year?' · Saison '+(26+m.y)+'/'+(27+m.y):'';if(yr)return 'Woche '+m.w+yr;return m.d!=null?DAYS[m.d].slice(0,2)+', '+dateOf(m.w,m.d):'Woche vom '+dateOf(m.w,0)};
 function openMail(id){const m=S.mail.find(x=>x.id===id);if(!m)return;m.read=true;save();
- sheet(`<p class="mut">${esc(m.from)} · Woche ${m.w}</p><h2>${esc(m.subject)}</h2>${m.said?`<p class="said"><b>Du:</b> ${esc(m.said)}</p><p><b>${esc(m.from)}:</b> ${esc(m.body)}</p>`:`<p>${esc(m.body)}</p>`}
+ sheet(`<p class="mut">${esc(m.from)} · ${mailWhen(m)}</p><h2>${esc(m.subject)}</h2>${m.said?`<p class="said"><b>Du:</b> ${esc(m.said)}</p><p><b>${esc(m.from)}:</b> ${esc(m.body)}</p>`:`<p>${esc(m.body)}</p>`}
  ${m.done?`<p class="mut">${esc(m.done)}</p>`:(m.acts||[]).map((a,i)=>`<button class="btn ${i?'ghost':''}" data-a="act" data-id="${m.id}" data-i="${i}">${a[0]}</button>`).join('')}
  ${m.rep&&(S.reports||[]).some(r=>r.id===m.rep)?`<button class="btn" data-a="trep" data-i="${m.rep}">📝 Ganzen Bericht öffnen</button>`:''}
  ${m.mrep?`<button class="btn" data-a="mrep" data-i="${m.mrep}">📋 Ganzen Spielbericht öffnen</button>`:''}
@@ -989,7 +992,7 @@ function unitSheet(i){window._unit=i;const x=S.train.units[i];if(!x)return close
  ${x.u==='frei'?'':`<p class="lbl">Wer leitet?</p><div class="seg"><button class="${x.co?'':'on'}" data-a="uco" data-k="0">Ich selbst</button><button class="${x.co?'on':''}" data-a="uco" data-k="1">Sascha</button></div>${x.co?'<p class="mut">Zählt nicht zu deiner Lizenz-Grenze, bringt aber weniger. Wie viel weniger, hängt von eurem Verhältnis ab.</p>':''}`}
  ${x.u==='train'?`<p class="lbl">Fokus der Einheit</p><div class="chips">${FOCI.map(f=>`<button class="${(x.f||'mix')===f?'on':''}" data-a="ufocus" data-k="${f}">${UNITS[f][0]}</button>`).join('')}</div>`:''}
  ${['frei','sau','reg'].includes(x.u)?'':`<p class="lbl">Spieler im Fokus (${x.stars.length}/4)</p><div class="chips">${mine().filter(p=>x.u!=='tw'||p.pos==='TW').sort((a,b)=>Object.keys(W).indexOf(a.pos)-Object.keys(W).indexOf(b.pos)).map(p=>`<button class="${x.stars.includes(p.id)?'on':''}" data-a="ustar" data-id="${p.id}">${p.pos} ${esc(p.name.split(' ')[1])}${(p.hist||[]).slice(-1)[0]<6?' 📉':''}</button>`).join('')}</div><p class="mut">Sie entwickeln sich in dieser Einheit stärker. 📉 = zuletzt schwach gespielt.</p>`}
- <button class="btn" data-a="udone">Fertig</button><button class="btn ghost danger" data-a="unitdel">Einheit entfernen</button>`)}
+ ${S.joint&&jointFits(x)?(x.jt===S.joint.t?`<p class="mut">🤝 Die ${TEAMS[S.joint.t][0]} trainiert hier mit.</p>`:`<button class="btn ghost" data-a="jpick">🤝 ${TEAMS[S.joint.t][0]} zu diesem Training holen</button>`):''}<button class="btn" data-a="udone">Fertig</button><button class="btn ghost danger" data-a="unitdel">Einheit entfernen</button>`)}
 function nextDay(){
  commitPlan();if(matchToday())return {block:'Heute ist Spieltag. Erst das Spiel austragen.'};
  if(matchGuests().length&&!guestOpen())returnGuests();
@@ -999,7 +1002,7 @@ function nextDay(){
  S.day++;
  if(S.day===1)coachTip();if(S.day===2)loanMails();if(S.day===3)playerMails();
  if(S.day===5)resolveLoans(false);
- answerRequests();jointRun();jointAsk();joinWishes();topCampAsk();visitReports();if(S.day===3)visitRequest();if(S.day===0)analystMail();rollAbsence();
+ answerRequests();jointLink();jointAsk();joinWishes();topCampAsk();visitReports();if(S.day===3)visitRequest();if(S.day===0)analystMail();rollAbsence();
  save();return {}
 }
 function infos(p){
@@ -1247,7 +1250,7 @@ function squadToggle(id){const o=outOf(),i=o.indexOf(id),L=S.lineup;
 const REPORTS='Trainingsberichte';
 const folders=()=>{S.folders=S.folders||[];for(const f of FIXED)if(!S.folders.includes(f))S.folders.push(f);return S.folders};
 function reportMail(r,read){const came=r.rows.filter(x=>x.n),gone=r.rows.filter(x=>!x.n),top=came.filter(x=>x.mark).slice(0,3);
- mail(CO,`Training ${r.date?r.date.slice(0,6):''} · ${r.units.join(', ')}`,`${came.length} da, ${gone.length} gefehlt (${r.quote} %).`+(top.length?' Am stärksten: '+top.map(x=>x.name+' '+x.mark.toFixed(1)).join(', ')+'.':'')+(gone.length?' Gefehlt: '+gone.map(x=>x.name+' ('+x.why+')').join(', ')+'.':'')+(r.hurt.length?' Verletzt: '+r.hurt.join(', ')+'.':''),{rep:r.id,folder:REPORTS,read})}
+ mail(CO,`Training ${r.date?r.date.slice(0,6):''} · ${r.units.join(', ')}`,`${came.length} da, ${gone.length} gefehlt (${r.quote} %).`+(top.length?' Am stärksten: '+top.map(x=>x.name+' '+x.mark.toFixed(1)).join(', ')+'.':'')+(gone.length?' Gefehlt: '+gone.map(x=>x.name+' ('+x.why+')').join(', ')+'.':'')+(r.hurt.length?' Verletzt: '+r.hurt.join(', ')+'.':'')+(r.joint||''),{rep:r.id,folder:REPORTS,read})}
 function folderAdd(n){n=(n||'').trim().slice(0,24);if(!n)return 'Gib dem Ordner einen Namen.';if(n==='Posteingang'||folders().includes(n))return 'Den Ordner gibt es schon.';folders().push(n);save();return null}
 function folderDel(n){if(FIXED.includes(n))return;S.folders=folders().filter(x=>x!==n);S.mail.forEach(m=>{if(m.folder===n)delete m.folder});save()}
 /* ---------- Zu Gast bei anderen Mannschaften ---------- */
@@ -1354,31 +1357,32 @@ function jointFx(t){const d=strength(t)-strength(S.team);return d>3?'Die sind st
 function jointAsk(){
  const k=campKey();if(!k||S.joint)return;const id=S.year+k;S.jointAsked=S.jointAsked||{};
  const t=Object.keys(THIN).find(t=>t!==S.team&&!S.jointAsked[id+t]&&R()<.18);if(!t)return;S.jointAsked[id+t]=1;const n=TEAMS[t][0];
- mail(coachName(t),'Gemeinsames Training mit der '+n+'?',`Moin ${S.trainer}, hier ${coachName(t)}, Trainer der ${n}. ${THIN[t]}. Allein bekomme ich kein vernünftiges Training hin. Machen wir morgen eine Einheit zusammen?\n\n${jointFx(t)}`,{acts:[['Ja, mit der '+n+' trainieren','jointYes',t],['Geht bei uns nicht','jointNo',t]]})
+ mail(coachName(t),'Gemeinsames Training mit der '+n+'?',`Moin ${S.trainer}, hier ${coachName(t)}, Trainer der ${n}. ${THIN[t]}. Allein bekomme ich kein vernünftiges Training hin. Können wir bei eurem nächsten Training mitmachen?\n\n${jointFx(t)}`,{acts:[['Ja, mit der '+n+' trainieren','jointYes',t],['Geht bei uns nicht','jointNo',t]]})
 }
-function jointAct(t,yes){if(!yes){relAdd('c:'+t,-4);return 'Abgesagt.'}S.joint={t,due:now()*7+S.day+1};relAdd('c:'+t,3);return 'Zugesagt. Morgen trainiert ihr mit der '+TEAMS[t][0]+'. Danach bekommst du den Trainingsbericht.'}
-function jointRun(){
- const j=S.joint;if(!j||now()*7+S.day<j.due)return;
- if(matchOn(S.day)){j.due++;return}delete S.joint;
- const n=TEAMS[j.t][0],lvl=strength(j.t)-strength(S.team),f=clamp(1.8+lvl/10,.9,3),tire=clamp(5+lvl/4,3,9);
- const theirs=squad(j.t).filter(avail).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10),ref=(strength(S.team)+strength(j.t))/2,rows=[],gains=[],own=[];
- for(const p of mine()){
-  if(!avail(p)||R()>clamp(attendP(p)+.05,.3,.99)){rows.push({id:p.id,name:p.name,n:0,why:p.inj?'verletzt':pick(REASONS)});continue}
-  const before={...(p.pend||{})},mark=+clamp(6+(ovr(p)-ref)/14+(p.m.ehr-60)/60+gauss(0,.8),3,10).toFixed(1);
-  grow(p,null,f);grow(p,null,f*.6);
-  const up=Object.keys(p.pend||{}).filter(k=>p.pend[k]>(before[k]||0)).map(k=>ATTR[k]);
-  const notes=makeNotes(p,[['mix',mark]]);for(const u of up){notes.unshift([1,'📈 '+u+' verbessert']);gains.push(p.name.split(' ').pop()+' ('+u+')')}
-  p.sharp=clamp((p.sharp??60)+6,0,100);p.fit=clamp(p.fit-tire,15,100);chg(p,'tea',2);if(mark>=7)chg(p,'mor',4);else if(mark<5)chg(p,'mor',-3);
-  p.thist=(p.thist||[]).concat(mark).slice(-5);p.tnotes=notes;p.tn=mark;posTrain(p);own.push(p);
-  rows.push({id:p.id,name:p.name,notes,n:1,mark})}
- theirs.forEach(p=>{grow(p,null,.8);rows.push({id:p.id,name:p.name,notes:[],n:1,mark:+clamp(6+(ovr(p)-ref)/14+gauss(0,.8),3,10).toFixed(1),guest:n})});
- relAdd('c:'+j.t,5);rows.sort((a,b)=>(b.mark||0)-(a.mark||0));
- const all=rows.filter(r=>!r.guest),quote=Math.round(own.length/Math.max(1,all.length)*100);
- S.tr={id:S.nid++,week:S.week,day:S.day,date:dateOf(S.week,S.day),units:['Gemeinsames Training mit der '+n],quote,rows,hurt:[]};S.reports=[S.tr,...(S.reports||[])].slice(0,60);
- const best=rows.filter(r=>!r.guest&&r.mark).slice(0,3),star=theirs.slice(0,2);
- mail(CO,'Gemeinsames Training mit der '+n,`${own.length} von uns und ${theirs.length} von der ${n}. ${jointFx(j.t)}\n\nWas es gebracht hat:\n• Spielschärfe +6, Teamgeist +2 für alle, die da waren\n• Fitness -${Math.round(tire)}\n• Besseres Verhältnis zu ${coachName(j.t)}\n• ${gains.length?'Verbessert: '+gains.join(', ')+' (zählt ab der nächsten Bewertung)':'Sichtbare Sprünge gab es diesmal noch keine'}`+(best.length?'\n\nAm stärksten bei uns: '+best.map(x=>x.name+' '+x.mark.toFixed(1)).join(', '):'')+(star.length?'\nBei der '+n+' aufgefallen: '+star.map(p=>p.name+' (Stärke '+ovr(p)+')').join(', '):''),{rep:S.tr.id,folder:REPORTS});
- news('Gemeinsames Training mit der '+n+' ('+quote+' % dabei).',S.tr.id)
-}
+const repNew=r=>(S.mail||[]).some(m=>m.rep===r.id&&!m.read);
+const repSeen=id=>(S.mail||[]).forEach(m=>{if(m.rep===+id)m.read=true});
+/* Kein Zusatztraining: die anderen kommen zu einer Einheit, die du selbst eingetragen hast */
+const jointFits=x=>!x.done&&!['frei','reg','sau','tw','ers'].includes(x.u);
+function jointList(){const cur=S.train.units.filter(x=>jointFits(x)&&x.d>=S.day&&!matchOn(x.d)).map(x=>({x,w:S.week,d:x.d})),fut=(S.train.future||[]).filter(x=>jointFits(x)&&!matchAt(x.w,x.d)).map(x=>({x,w:x.w,d:x.d}));return [...cur,...fut].sort((a,b)=>a.w-b.w||a.d-b.d)}
+const allUnits=()=>[...S.train.units,...(S.train.future||[])];
+function jointLink(){const j=S.joint;if(!j)return;j.until=j.until||now()+3;
+ if(now()>j.until){allUnits().forEach(x=>delete x.jt);delete S.joint;relAdd('c:'+j.t,-2);mail(coachName(j.t),'Hat leider nicht geklappt','Schade, wir haben keinen gemeinsamen Termin gefunden. Vielleicht beim nächsten Mal.');return}
+ const l=jointList();if(!l.some(e=>e.x.jt===j.t)&&l[0])l[0].x.jt=j.t}
+function jointPick(i){const x=S.train.units[i];if(!x||!S.joint)return;allUnits().forEach(y=>delete y.jt);x.jt=S.joint.t;save()}
+const jointWhen=()=>{const e=jointList().find(e=>S.joint&&e.x.jt===S.joint.t);return e?dayLabel(e.w,e.d):null};
+function jointAct(t,yes){if(!yes){relAdd('c:'+t,-4);return 'Abgesagt.'}S.joint={t,until:now()+3};relAdd('c:'+t,3);jointLink();const w=jointWhen();
+ return w?'Zugesagt. Die '+TEAMS[t][0]+' kommt zu deinem Training am '+w+'.':'Zugesagt. Trag ein Training in den Kalender ein, dann kommt die '+TEAMS[t][0]+' dazu.'}
+function jointApply(t,rows,kind){
+ const n=TEAMS[t][0],lvl=strength(t)-strength(S.team),f=clamp(1+lvl/10,.4,2),tire=clamp(2+lvl/5,1,5),keys=UNITS[kind]&&UNITS[kind][1],gains=[],ref=(strength(S.team)+strength(t))/2;
+ let came=0;
+ for(const r of rows){if(r.guest||!r.n)continue;const p=P(r.id);came++;const before={...(p.pend||{})};
+  grow(p,keys&&keys.length?keys:null,f);
+  for(const k of Object.keys(p.pend||{}).filter(k=>p.pend[k]>(before[k]||0))){r.notes.unshift([1,'📈 '+ATTR[k]+' durch das gemeinsame Training verbessert']);gains.push(p.name.split(' ').pop()+' ('+ATTR[k]+')')}
+  p.sharp=clamp((p.sharp??60)+4,0,100);p.fit=clamp(p.fit-tire,15,100);chg(p,'tea',2)}
+ const theirs=squad(t).filter(avail).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10);
+ for(const p of theirs){grow(p,null,.8);rows.push({id:p.id,name:p.name,notes:[],n:1,mark:+clamp(6+(ovr(p)-ref)/14+gauss(0,.8),3,10).toFixed(1),guest:n})}
+ relAdd('c:'+t,5);delete S.joint;
+ return `\n\nGemeinsam mit der ${n}: ${jointFx(t)}\n• Spielschärfe +4, Teamgeist +2 extra für ${came} Spieler\n• Fitness zusätzlich -${Math.round(tire)}\n• Besseres Verhältnis zu ${coachName(t)}\n• ${gains.length?'Extra verbessert: '+gains.join(', '):'Diesmal keine zusätzlichen Sprünge'}`+(theirs.length>1?`\n• Dort aufgefallen: ${theirs[0].name} (Stärke ${ovr(theirs[0])}), ${theirs[1].name} (Stärke ${ovr(theirs[1])})`:'')}
 /* ---------- Aufstellung: Herkunft, Gründe, Profil ---------- */
 const upTag=p=>{const g=(S.mg||[]).find(x=>x.id===p.id),t=g?g.from:p.upFrom;return t&&t!==p.team||g?t:null};
 function whyOut(p){
@@ -2107,9 +2111,9 @@ function render(){
  if(!S)return renderStart();
  if(M&&view==='match')return;
  $('#nav').style.display='flex';
- $('#head').innerHTML=`<b>${esc(S.club)}</b><span>${TEAMS[S.team][0]} · ${seasonName()} · Woche ${S.week} · ${DAYS[S.day]}, ${dateOf(S.week,S.day)} · v18:16</span><button class="hcal" data-a="opencal" aria-label="Kalender">📅<small>Kalender</small></button>`;
+ $('#head').innerHTML=`<b>${esc(S.club)}</b><span>${TEAMS[S.team][0]} · ${seasonName()} · Woche ${S.week} · ${DAYS[S.day]}, ${dateOf(S.week,S.day)} · v18:24</span><button class="hcal" data-a="opencal" aria-label="Kalender">📅<small>Kalender</small></button>`;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
- fixRosters();fixNotes();fixCoaches();wipePlan();fixGames();syncTrials();numberAll();$('#main').innerHTML=({home,post:posteingang,kader,taktik,liga,statistik,verein})[view]();badge();
+ fixRosters();fixNotes();fixCoaches();wipePlan();fixGames();syncTrials();jointLink();numberAll();$('#main').innerHTML=({home,post:posteingang,kader,taktik,liga,statistik,verein})[view]();badge();
 }
 function renderStart(){
  $('#nav').style.display='none';$('#head').innerHTML='<b>Jugendtrainer</b><span>Dein Fußballmanager</span>';
@@ -2128,7 +2132,7 @@ function home(){
  const opts=(a,sel)=>a.map(([v,n])=>`<option value="${v}" ${v==sel?'selected':''}>${n}</option>`).join('');
  h+=`<div class="card"><h3>🏋️ Trainingsplan</h3>
  <p class="mut">Jede Einheit gilt nur für das eingetragene Datum. Einheit antippen für Fokus, Spieler oder Entfernen. Am Spieltag fällt das Training aus.</p>
- ${S.joint?`<p class="news">🤝 Nächster Trainingstag: <b>Gemeinsames Training mit der ${TEAMS[S.joint.t][0]}</b></p>`:''}<div class="chips">${S.train.units.map((x,i)=>`<button class="${x.done?'':'on'}" data-a="unitopen" data-i="${i}">${DAYS[x.d].slice(0,2)}: ${unitName(x)}${x.co?' 🧢':''}${(x.stars||[]).length?' 🎯'+x.stars.length:''}${x.done?' ✔':''}</button>`).join('')||'<span class="mut">Noch keine Einheit geplant.</span>'}</div>
+ ${S.joint?`<p class="news">🤝 ${TEAMS[S.joint.t][0]}: <b>${jointWhen()?'kommt zu deinem Training am '+jointWhen():'wartet, bis du ein Training einträgst'}</b></p>`:''}<div class="chips">${S.train.units.map((x,i)=>`<button class="${x.done?'':'on'}" data-a="unitopen" data-i="${i}">${DAYS[x.d].slice(0,2)}: ${unitName(x)}${S.joint&&x.jt===S.joint.t&&!x.done?' 🤝':''}${x.co?' 🧢':''}${(x.stars||[]).length?' 🎯'+x.stars.length:''}${x.done?' ✔':''}</button>`).join('')||'<span class="mut">Noch keine Einheit geplant.</span>'}</div>
  <label>Tag<select id="uday">${opts(Array.from({length:14},(_,o)=>{const{w,d}=weekOf(o);return[w+':'+d,DAYS[d]+', '+dateOf(w,d)+(matchAt(w,d)?' (Spiel)':'')]}).filter((_,o)=>weekOf(o).w<=WEEKS),window._uday??S.week+':'+S.day)}</select></label>
  <label>Einheit<select id="ukind">${opts(Object.entries(KINDS),window._ukind||'train')}</select></label>
  <button class="btn ghost" data-a="unit">+ Einheit eintragen</button>
@@ -2153,7 +2157,7 @@ function home(){
  const ls=(S.loans||[]).filter(l=>l.wk===wk()&&P(l.pid));if(ls.length)h+=`<p class="lbl">Aushilfen diese Woche</p>${ls.map(l=>`<p class="news">${esc(P(l.pid).name)} · ${TEAMS[l.t][0]} · ${SLOTS[l.slot][0]}</p>`).join('')}`;
  h+=`</div><div class="card"><h3>🍌 Verpflegung · Kasse ${S.money} €</h3>${S.money<0?'<p class="why">Konto im Minus. Der Vorstand sieht das nicht gern.</p>':''}${Object.entries(SNACKS).map(([k,v])=>`<button class="btn ghost" data-a="snack" data-k="${k}">${v[0]} · ${v[1]} €<br><small class="mut">${snackNext(k)?'✔ '+snackNext(k):v[2]+'. Tippen und Termin wählen'}</small></button>`).join('')}</div><button class="btn next" data-a="day">${matchToday()?'⚽ Heute ist Spieltag':S.day===6?'Woche abschließen ▶':'Weiter zu '+DAYS[S.day+1]+' ▶'}</button>
  ${S.report?`<button class="btn ghost" data-a="report">📊 ${S.report.label} ansehen</button>`:''}
- ${(S.reports||[]).length?`<div class="card"><h3>📝 Trainingsberichte</h3>${S.reports.slice(0,8).map(r=>`<p class="news link" data-a="trep" data-i="${r.id}"><small>${DAYS[r.day].slice(0,2)} ${r.date.slice(0,6)}</small> ${r.units.join(', ')} · <b>${r.rows.filter(x=>x.n).length} da, ${r.rows.filter(x=>!x.n).length} gefehlt</b> ›</p>`).join('')}</div>`:''}
+ ${(S.reports||[]).length?`<div class="card"><h3>📝 Trainingsberichte${S.reports.slice(0,8).some(repNew)?'<i class="rdot"></i>':''}</h3>${S.reports.slice(0,8).map(r=>`<p class="news link" data-a="trep" data-i="${r.id}">${repNew(r)?'<i class="rdot"></i>':''}<small>${DAYS[r.day].slice(0,2)} ${r.date.slice(0,6)}</small> ${r.units.join(', ')} · <b>${r.rows.filter(x=>x.n).length} da, ${r.rows.filter(x=>!x.n).length} gefehlt</b> ›</p>`).join('')}</div>`:''}
  <div class="card"><h3>📰 Neuigkeiten</h3>${S.log.slice(0,8).map(l=>(S.reports||[]).some(r=>r.id===l.rep)?`<p class="news link" data-a="trep" data-i="${l.rep}"><small>W${l.w}</small> ${esc(l.t)} <b>Bericht öffnen ›</b></p>`:`<p class="news"><small>W${l.w}</small> ${esc(l.t)}</p>`).join('')}</div>`;
  return h
 }
@@ -2326,13 +2330,13 @@ const A={
  nav(d){commitPlan();view=d.v;sel=null;if(view==='post'){(S.mail||[]).filter(m=>!m.acts).forEach(m=>m.read=true);save()}render();scrollTo(0,0)},
  delmail(d){S.mail=S.mail.filter(m=>m.id!==d.id);save();closeSheet();render()},
  ev(d){const e=S.inbox.filter(eventTexts)[+d.i],E=EVENTS[e.type],from=eventFrom(e),body=eventTexts(e);if(/\(\d+ €\)/.test(E.opts[+d.j][0])&&!canPay(+E.opts[+d.j][0].match(/(\d+) €/)[1]))return toast('Dafür reicht die Teamkasse nicht.');const txt=withFx(()=>E.opts[+d.j][1](...e.ids.map(P)),e.ids);S.inbox.splice(S.inbox.indexOf(e),1);news(E.title+': '+txt);mail(from,E.title,body,{read:true,done:'Du: '+E.opts[+d.j][0]+'. '+txt});cleanLineup();save();render();toast(txt)},
- unitopen(d){unitSheet(+d.i)},uco(d){const x=S.train.units[window._unit];if(d.k!=='1'&&x.co&&!special(x.u)&&S.course>0&&teamUnits()>=maxUnits())return toast('Während der Lizenz schaffst du höchstens '+maxUnits()+' Einheiten selbst.');x.co=d.k==='1';save();render();unitSheet(window._unit)},ufocus(d){S.train.units[window._unit].f=d.k;save();render();unitSheet(window._unit)},udone(){closeSheet();render()},
+ unitopen(d){unitSheet(+d.i)},jpick(){jointPick(window._unit);render();unitSheet(window._unit)},uco(d){const x=S.train.units[window._unit];if(d.k!=='1'&&x.co&&!special(x.u)&&S.course>0&&teamUnits()>=maxUnits())return toast('Während der Lizenz schaffst du höchstens '+maxUnits()+' Einheiten selbst.');x.co=d.k==='1';save();render();unitSheet(window._unit)},ufocus(d){S.train.units[window._unit].f=d.k;save();render();unitSheet(window._unit)},udone(){closeSheet();render()},
  ustar(d){const x=S.train.units[window._unit],i=x.stars.indexOf(d.id);if(i>=0)x.stars.splice(i,1);else if(x.stars.length<4)x.stars.push(d.id);else return toast('Höchstens 4 Spieler im Fokus.');save();render();unitSheet(window._unit)},
  unitdel(){S.train.units.splice(window._unit,1);S.trained=planDone();save();closeSheet();render()},
  unit(){window._uday=$('#uday').value;window._ukind=$('#ukind').value;window._unit=-1;const[w,d]=window._uday.split(':'),t=addAt(w,d,window._ukind);render();if(t)toast(t);if(window._unit>=0)unitSheet(window._unit)},
  guests(){guestSheet()},guest(d){const e=toggleGuest(d.id);if(e)toast(e);guestSheet(d.t)},gteam(d){guestSheet(d.k)},
  club(d){LS.pos='';clubSheet(d.n)},lcat(d){window._lcat=d.k;LS.pos='';render();scrollTo(0,0)},lsort(d){if(LS.k===d.k)LS.asc=!LS.asc;else{LS.k=d.k;LS.asc=false}if(d.s)clubSheet(d.s);else{const y=scrollY;render();scrollTo(0,y)}},lpos(d){LS.pos=d.k;if(d.s)clubSheet(d.s);else{const y=scrollY;render();scrollTo(0,y)}},loan(d){toast(loanAsk(d.id,d.k));playerSheet(d.id);if(!M)render()},interest(d){toast(askInterest(d.id));playerSheet(d.id)},invite(d){toast(invite(d.id,d.k));playerSheet(d.id);if(!M)render()},sign(d){toast(sign(d.id));playerSheet(d.id);render()},int(d){S.train.int=+d.i;save();render()},
- train(){if(!trainToday())return;runToday();render();trainSheet()},trep(d){trainSheet(d.i)},
+ train(){if(!trainToday())return;runToday();if(S.tr)repSeen(S.tr.id);render();trainSheet()},trep(d){repSeen(d.i||(S.tr&&S.tr.id));if(!M)render();trainSheet(d.i)},
  kick(){if(!matchToday())return toast('Heute ist kein Spiel.');applyPlan();fillSquad();startMatch()},
  quick(){if(!matchToday())return toast('Heute ist kein Spiel.');applyPlan();fillSquad();coMatch()},
  report(){const r=S.report;sheet(`<h2>${r.label}</h2>`+(r.changes.map(c=>`<p class="news">${esc(c[0])} <b class="${c[2]>c[1]?'up':'down'}">${c[1]} → ${c[2]}</b></p>`).join('')||'<p>Keine Änderungen.</p>'))},
